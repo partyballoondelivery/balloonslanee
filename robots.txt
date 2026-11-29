@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /form-sent/
+
+Sitemap: https://balloonslane.com/sitemap.xml
