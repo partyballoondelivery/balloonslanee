@@ -36,12 +36,13 @@ document.querySelectorAll('form[action*="formsubmit.co/"]').forEach(function(for
     form.target=frameName;
     var done=false,submittedAt=0,loadedAt=0;
     function finish(ok){if(done)return;done=true;sending=false;setBtn(false,oldText);if(ok){show('Thank you! Your inquiry has been submitted successfully. We will contact you soon.',true);form.reset();}else{show('Sorry, your message could not be sent. Please try again.',false);}setTimeout(function(){frame.remove();},500);}
-    frame.addEventListener('load',function(){if(submittedAt&&Date.now()-submittedAt>800&&!loadedAt){loadedAt=Date.now();}});
+    var loads=0;
+    frame.addEventListener('load',function(){if(submittedAt&&Date.now()-submittedAt>800){loads++;if(!loadedAt){loadedAt=Date.now();}}});
     submittedAt=Date.now();
     var poll=setInterval(function(){
       var path='';
       try{path=frame.contentWindow.location.pathname;}catch(e){path='';}
-      if(path.indexOf('/form-sent')===0){clearInterval(poll);finish(true);}
+      if(path.indexOf('/form-sent')===0||loads>=2){clearInterval(poll);finish(true);}
 
       else if(Date.now()-submittedAt>30000){clearInterval(poll);finish(false);}
     },300);
