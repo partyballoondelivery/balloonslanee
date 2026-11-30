@@ -17,6 +17,14 @@ document.querySelectorAll('form[action*="formsubmit.co/"]').forEach(function(for
     if(sending)return;
     if(human&&!human.checked){show('Please verify you are human before sending.',false);human.focus();return;}
     if(form.checkValidity&&!form.checkValidity()){form.reportValidity&&form.reportValidity();show('Please fill in the required fields correctly and try again.',false);return;}
+    var phone=form.querySelector('input[name="cell_phone"]');
+    if(phone){var pd=phone.value.replace(/[^0-9]/g,'');if(pd.length<7||pd.length>15){show('Please enter a valid phone number.',false);phone.focus();return;}}
+    var zip=form.querySelector('input[name="delivery_zip"]');
+    if(zip&&!/^\d{5}(-\d{4})?$/.test(zip.value.trim())){show('Please enter a valid 5-digit ZIP code.',false);zip.focus();return;}
+    var dt=form.querySelector('input[name="event_date"]');
+    if(dt&&dt.value){var t=new Date();t.setHours(0,0,0,0);var dv=new Date(dt.value);if(isNaN(dv.getTime())||dv<t){show('Please select a valid event date (today or later).',false);dt.focus();return;}}
+    var file=form.querySelector('input[name="design"]');
+    if(file&&file.files&&file.files[0]&&file.files[0].size>10*1024*1024){show('Please attach an image smaller than 10MB.',false);file.focus();return;}
     sending=true;hide();
     var oldText=btn?(btn.tagName==='INPUT'?btn.value:btn.textContent):'';
     setBtn(true,oldText);
@@ -34,7 +42,7 @@ document.querySelectorAll('form[action*="formsubmit.co/"]').forEach(function(for
       var path='';
       try{path=frame.contentWindow.location.pathname;}catch(e){path='';}
       if(path.indexOf('/form-sent')===0){clearInterval(poll);finish(true);}
-      else if(loadedAt&&Date.now()-loadedAt>2500){clearInterval(poll);finish(true);}
+
       else if(Date.now()-submittedAt>30000){clearInterval(poll);finish(false);}
     },300);
     form.submit();
