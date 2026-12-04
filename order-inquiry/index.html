@@ -51,6 +51,7 @@ document.querySelectorAll('form[action*="script.google.com/"]').forEach(function
   if(human){human.required=false;}
   var sending=false;
   function setBtn(on,oldText){if(!btn)return;btn.disabled=on;var t=on?'Sending...':oldText;if(btn.tagName==='INPUT'){btn.value=t;}else{btn.textContent=t;}}
+  function readFile(file){return new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){resolve(reader.result);};reader.onerror=function(){reject(new Error('read failed'));};reader.readAsDataURL(file);});}
   form.addEventListener('submit',function(ev){
     ev.preventDefault();
     if(sending)return;
@@ -65,16 +66,34 @@ document.querySelectorAll('form[action*="script.google.com/"]').forEach(function
     if(dt&&dt.value){var t=new Date();t.setHours(0,0,0,0);var dv=new Date(dt.value);if(isNaN(dv.getTime())||dv<t){show('Please select a valid event date (today or later).',false);dt.focus();return;}}
     var file=form.querySelector('input[name="design"]');
     if(file&&file.files&&file.files[0]&&file.files[0].size>10*1024*1024){show('Please attach an image smaller than 10MB.',false);return;}
-    sending=true;var oldText=btn?(btn.tagName==='INPUT'?btn.value:btn.textContent):'';
-    setBtn(true,oldText);
-    fetch(form.action,{method:'POST',mode:'no-cors',body:new FormData(form)}).then(function(){
-      sending=false;setBtn(false,oldText);
-      show('Thank you! Your inquiry has been submitted successfully. We will contact you soon.',true);
-      form.reset();
-    }).catch(function(){
-      sending=false;setBtn(false,oldText);
-      show('Sorry, your message could not be sent. Please try again.',false);
-    });
+    var fd=new FormData(form);
+    var oldText=btn?(btn.tagName==='INPUT'?btn.value:btn.textContent):'';
+    sending=true;setBtn(true,oldText);
+    function send(fd){
+      fetch(form.action,{method:'POST',mode:'no-cors',body:fd}).then(function(){
+        sending=false;setBtn(false,oldText);
+        show('Thank you! Your inquiry has been submitted successfully. We will contact you soon.',true);
+        form.reset();
+      }).catch(function(){
+        sending=false;setBtn(false,oldText);
+        show('Sorry, your message could not be sent. Please try again.',false);
+      });
+    }
+    var fileEl=form.querySelector('input[name="design"]');
+    if(fileEl&&fileEl.files&&fileEl.files[0]){
+      readFile(fileEl.files[0]).then(function(dataUrl){
+        fd.delete('design');
+        fd.append('design_data',dataUrl);
+        fd.append('design_name',fileEl.files[0].name);
+        fd.append('design_type',fileEl.files[0].type||'application/octet-stream');
+        send(fd);
+      }).catch(function(){
+        sending=false;setBtn(false,oldText);
+        show('Sorry, your message could not be sent. Please try again.',false);
+      });
+    } else {
+      send(fd);
+    }
   });
 });
 })();
