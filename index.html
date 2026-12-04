@@ -47,4 +47,46 @@ document.modelContext.registerTool({name:'find_blog_article',description:'Find B
 document.modelContext.registerTool({name:'fill_inquiry_form',description:'Fills the Balloons Lane inquiry form on this page with the provided details and scrolls to it. The user reviews the details, ticks the human-verification checkbox and presses Send to submit.',inputSchema:{type:'object',properties:{name:{type:'string'},phone:{type:'string'},email:{type:'string'},occasion:{type:'string'},date:{type:'string',description:'Event date, YYYY-MM-DD'},message:{type:'string'}},required:['name','phone']},annotations:{consequentialHint:true},execute:async function(a){var f=document.querySelector('form');if(!f)return {status:'no_form',note:'No inquiry form on this page. Go to /contact-us/.'};function set(names,val){if(!val)return;for(var i=0;i<names.length;i++){var el=f.querySelector('[name="'+names[i]+'"]');if(el){el.value=val;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return;}}}set(['name','your-name','Name'],a.name);set(['phone','tel','your-phone','Phone'],a.phone);set(['email','your-email','Email'],a.email);set(['occasion','event','Occassion / Event'],a.occasion);set(['date','event-date','Date'],a.date);set(['message','your-message','Message'],a.message);f.scrollIntoView({behavior:'smooth',block:'center'});return {status:'filled',note:'Form filled. The user must tick the human-verification checkbox and press Send.'};}});
 }catch(e){}
 })();
-</script></body> </html>
+</script><script>
+(function(){
+document.querySelectorAll('form[action*="script.google.com/"]').forEach(function(form){
+  var btn=form.querySelector('button[type="submit"],input[type="submit"]');
+  var status=document.createElement('div');
+  status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  status.style.cssText='display:none;margin-top:12px;padding:10px 14px;border-radius:8px;font-size:15px;line-height:1.45;text-align:left;';
+  if(btn&&btn.parentNode){btn.parentNode.insertBefore(status,btn.nextSibling);}else{form.appendChild(status);}
+  function show(msg,ok){status.textContent=msg;status.style.display='block';status.style.color=ok?'#14532d':'#7f1d1d';status.style.background=ok?'#dcfce7':'#fee2e2';status.style.border='1px solid '+(ok?'#86efac':'#fca5a5');}
+  function hide(){status.style.display='none';status.textContent='';}
+  var human=form.querySelector('input[type="checkbox"][name="human_verified"]');
+  if(human){human.required=false;}
+  var sending=false;
+  function setBtn(on,oldText){if(!btn)return;btn.disabled=on;var t=on?'Sending...':oldText;if(btn.tagName==='INPUT'){btn.value=t;}else{btn.textContent=t;}}
+  form.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    if(sending)return;
+    hide();
+    if(human&&!human.checked){show('Please verify you are human before sending.',false);human.focus();return;}
+    if(form.checkValidity&&!form.checkValidity()){form.reportValidity&&form.reportValidity();show('Please fill in the required fields correctly and try again.',false);return;}
+    var phone=form.querySelector('input[name="cell_phone"],input[name="phone"]');
+    if(phone){var pd=phone.value.replace(/[^0-9]/g,'');if(pd.length<7||pd.length>15){show('Please enter a valid phone number.',false);phone.focus();return;}}
+    var zip=form.querySelector('input[name="delivery_zip"]');
+    if(zip&&!/^\d{5}(-\d{4})?$/.test(zip.value.trim())){show('Please enter a valid 5-digit ZIP code.',false);zip.focus();return;}
+    var dt=form.querySelector('input[name="event_date"]');
+    if(dt&&dt.value){var t=new Date();t.setHours(0,0,0,0);var dv=new Date(dt.value);if(isNaN(dv.getTime())||dv<t){show('Please select a valid event date (today or later).',false);dt.focus();return;}}
+    var file=form.querySelector('input[name="design"]');
+    if(file&&file.files&&file.files[0]&&file.files[0].size>10*1024*1024){show('Please attach an image smaller than 10MB.',false);return;}
+    sending=true;var oldText=btn?(btn.tagName==='INPUT'?btn.value:btn.textContent):'';
+    setBtn(true,oldText);
+    fetch(form.action,{method:'POST',mode:'no-cors',body:new FormData(form)}).then(function(){
+      sending=false;setBtn(false,oldText);
+      show('Thank you! Your inquiry has been submitted successfully. We will contact you soon.',true);
+      form.reset();
+    }).catch(function(){
+      sending=false;setBtn(false,oldText);
+      show('Sorry, your message could not be sent. Please try again.',false);
+    });
+  });
+});
+})();
+</script>
+</body> </html>
